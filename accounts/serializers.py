@@ -42,3 +42,7 @@ class VerifyEmailSerializer(serializers.Serializer):
         if not value.isascii() or not value.isdigit():
             raise serializers.ValidationError("Код должен состоять из 6 цифр.")
         return value
+    
+class LoginSerializer(serializers.Serializer):
+    identifier=serializers.CharField(max_length=254)
+    password=serializers.CharField(write_only=True,trim_whitespace=False)

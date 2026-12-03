@@ -1,15 +1,15 @@
-from rest_framework.generics import CreateAPIView
 from rest_framework.permissions import AllowAny
 from django.contrib.auth.hashers import check_password
 from django.core.cache import cache
 from rest_framework import generics
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from django.contrib.auth import authenticate
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import CustomUser
-from .serializers import RegisterSerializer , VerifyEmailSerializer
+from .serializers import RegisterSerializer , VerifyEmailSerializer, LoginSerializer
 
-class RegisterView(CreateAPIView):
+class RegisterView(generics.CreateAPIView):
     serializer_class=RegisterSerializer
     permission_classes=[AllowAny]
     
@@ -48,3 +48,37 @@ class VerifyEmailView(generics.CreateAPIView):
         cache.delete(key)
         cache.delete(attempts_key)
         return Response({"message":"Email успешно подтверждён."},status=200)
+    
+
+
+
+class LoginView(generics.CreateAPIView):
+    serializer_class=LoginSerializer
+    permission_classes=[AllowAny]
+
+    def create(self,request,*args,**kwargs):
+        serializer=self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        identifier=serializer.validated_data["identifier"]
+        password=serializer.validated_data["password"]
+
+        account=CustomUser.objects.filter(email__iexact=identifier).first()
+        username=identifier
+
+        if account is not None:
+            username=account.username
+
+        user=authenticate(request,username=username,password=password)
+
+        if user is None or not user.is_active:
+            return Response(
+                {"error":"Проверьте логин, пароль и активацию аккаунта."},
+                status=401,
+            )
+
+        refresh=RefreshToken.for_user(user)
+        return Response({
+            "access":str(refresh.access_token),
+            "refresh":str(refresh),
+        },status=200)
