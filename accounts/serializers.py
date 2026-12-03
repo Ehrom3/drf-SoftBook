@@ -33,3 +33,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         user=CustomUser.objects.create_user(**validated_data,is_active=False)
         Profile.objects.create(user=user)
         return user
+
+class VerifyEmailSerializer(serializers.Serializer):
+    email=serializers.EmailField()
+    otp_code=serializers.CharField(min_length=6,max_length=6)
+
+    def validate_otp_code(self,value):
+        if not value.isascii() or not value.isdigit():
+            raise serializers.ValidationError("Код должен состоять из 6 цифр.")
+        return value

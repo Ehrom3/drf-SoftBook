@@ -43,6 +43,27 @@ INSTALLED_APPS = [
     'content',
 ]
 
+CELERY_BROKER_URL="redis://127.0.0.1:6379/0"
+
+CACHES={
+    "default":{
+        "BACKEND":"django.core.cache.backends.redis.RedisCache",
+        "LOCATION":"redis://127.0.0.1:6379/1",
+    },
+}
+
+REST_FRAMEWORK={
+    "DEFAULT_AUTHENTICATION_CLASSES":[
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES":[
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL="noreply@softbook.local"
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
