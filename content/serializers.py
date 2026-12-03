@@ -7,21 +7,25 @@ class PostSerializer(ModelSerializer):
     class Meta:
         model = Post
         fields = '__all__'
+        read_only_fields = ('author', 'created_at', 'updated_at')
 
 
 class StoriesSerializer(ModelSerializer):
     class Meta:
         model = Stories
         fields = '__all__'
+        read_only_fields = ('author', 'created_at')
 
 
 class LikeSerializer(ModelSerializer):
     class Meta:
         model = Like
         fields = '__all__'
+        read_only_fields = ('author', 'created_at')
 
 
 class CommentSerializer(ModelSerializer):
     class Meta:
         model = Comment
         fields = '__all__'
+        read_only_fields = ('author', 'created_at', 'updated_at')
