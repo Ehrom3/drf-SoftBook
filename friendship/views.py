@@ -22,10 +22,8 @@ class UserSearchView(ListAPIView):
 
     def get_queryset(self):
         q = self.request.query_params.get('q', '').strip()
-        
         if not q:
             raise ValidationError({'q': 'Параметр q обязателен'})
-        
         queryset = User.objects.filter(is_active=True).exclude(id=self.request.user.id).filter(Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
         if self.request.query_params.get('friends_only', '').lower() == 'true':
             queryset = queryset.filter(id__in=get_friend_ids(self.request.user))
@@ -47,7 +45,6 @@ class FriendRequestCreateView(APIView):
                 friendship = Friendship.objects.create(sender=request.user, receiver_id=receiver_id)
         except IntegrityError:
             return Response({'detail': 'Заявка или дружба уже существует'}, status=status.HTTP_409_CONFLICT)
-        
         return Response(FriendRequestSerializer(friendship).data, status=status.HTTP_201_CREATED)
 
 
@@ -55,7 +52,9 @@ class IncomingRequestListView(ListAPIView):
     serializer_class = IncomingRequestSerializer
 
     def get_queryset(self):
-        return Friendship.objects.filter(receiver=self.request.user, status=Friendship.Status.PENDING, sender__is_active=True).select_related('sender').order_by('-created_at', '-id')
+        return Friendship.objects.filter(
+            receiver=self.request.user, status=Friendship.Status.PENDING, sender__is_active=True
+        ).select_related('sender').order_by('-created_at', '-id')
 
 
 class FriendRequestAcceptView(APIView):
@@ -70,7 +69,9 @@ class FriendRequestAcceptView(APIView):
 class FriendRequestRejectView(APIView):
     @extend_schema(request=None, responses={204: None})
     def post(self, request, pk):
-        deleted, _ = Friendship.objects.filter(id=pk, receiver=request.user, status=Friendship.Status.PENDING).delete()
+        deleted, _ = Friendship.objects.filter(
+            id=pk, receiver=request.user, status=Friendship.Status.PENDING
+        ).delete()
         if not deleted:
             raise NotFound('Заявка не найдена')
         return Response(status=status.HTTP_204_NO_CONTENT)
