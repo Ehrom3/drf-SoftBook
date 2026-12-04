@@ -1,3 +1,45 @@
 from django.db import models
+from django.contrib.auth.models import User
 
-# Create your models here.
+
+class Post(models.Model):
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    description = models.TextField()
+    file = models.FileField(upload_to='uploads/')
+    visibility = models.CharField(
+        max_length=10,
+        choices=[('public', 'Public'), ('only_friends', 'Only Friends')],
+        default='public',
+    )
+    content_version = models.IntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    type = models.CharField(max_length=10, choices=[('post', 'Post'), ('reels', 'Reels')])
+    views = models.IntegerField(default=0)
+
+
+class Stories(models.Model):
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    views = models.IntegerField(default=0)
+    file = models.FileField(upload_to='uploads/')
+    visibility = models.CharField(
+        max_length=10,
+        choices=[('public', 'Public'), ('only_friends', 'Only Friends')],
+        default='public',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+
+class Like(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Comment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE)
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
