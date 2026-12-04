@@ -7,7 +7,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import CustomUser
-from .serializers import RegisterSerializer , VerifyEmailSerializer, LoginSerializer
+from .serializers import RegisterSerializer , VerifyEmailSerializer, LoginSerializer, LogoutSerializer
 
 class RegisterView(generics.CreateAPIView):
     serializer_class=RegisterSerializer
@@ -82,3 +82,23 @@ class LoginView(generics.CreateAPIView):
             "access":str(refresh.access_token),
             "refresh":str(refresh),
         },status=200)
+    
+
+
+class LogoutView(generics.CreateAPIView):
+    serializer_class=LogoutSerializer
+
+    def create(self,request,*args,**kwargs):
+        serializer=self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            refresh=RefreshToken(serializer.validated_data["refresh"])
+        except TokenError:
+            return Response({"error":"Недействительный refresh-токен."},status=400)
+
+        if str(refresh["user_id"])!=str(request.user.id):
+            return Response({"error":"Этот токен принадлежит другому пользователю."},status=403)
+
+        refresh.blacklist()
+        return Response(status=204)

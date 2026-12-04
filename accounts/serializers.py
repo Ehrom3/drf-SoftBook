@@ -46,3 +46,6 @@ class VerifyEmailSerializer(serializers.Serializer):
 class LoginSerializer(serializers.Serializer):
     identifier=serializers.CharField(max_length=254)
     password=serializers.CharField(write_only=True,trim_whitespace=False)
+    
+class LogoutSerializer(serializers.Serializer):
+    refresh=serializers.CharField()
