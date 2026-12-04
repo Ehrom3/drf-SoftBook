@@ -4,6 +4,8 @@ from django.core.cache import cache
 from rest_framework import generics
 from rest_framework.response import Response
 from django.contrib.auth import authenticate
+from django.db import transaction
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import CustomUser, Profile
@@ -13,7 +15,11 @@ from .tasks import send_email_code
 class RegisterView(generics.CreateAPIView):
     serializer_class=RegisterSerializer
     permission_classes=[AllowAny]
-    
+
+    def perform_create(self,serializer):
+        user=serializer.save()
+        transaction.on_commit(lambda:send_email_code.delay(user.email,"activation"))
+
 
 class VerifyEmailView(generics.CreateAPIView):
     serializer_class=VerifyEmailSerializer
@@ -125,6 +131,10 @@ class RequestCodeView(generics.CreateAPIView):
 
 class ResendActivationView(RequestCodeView):
     purpose="activation"
+
+
+class RequestPasswordResetView(RequestCodeView):
+    purpose="reset"
 
 
 class ChangePasswordView(generics.CreateAPIView):

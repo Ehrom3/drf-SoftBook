@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from .views import ChangePasswordView, ChangePasswordView, LoginView, RegisterView, RequestCodeView, ResendActivationView, ResetPasswordView, UserCardView, VerifyEmailView, LogoutView, ProfileView
+from .views import ChangePasswordView, LoginView, RegisterView, RequestPasswordResetView, ResendActivationView, ResetPasswordView, UserCardView, VerifyEmailView, LogoutView, ProfileView
 
 
 urlpatterns=[
@@ -13,7 +13,7 @@ urlpatterns=[
     path("users/me/",ProfileView.as_view(),name="my-profile"),
     path("activation/resend/",ResendActivationView.as_view(),name="resend-activation"),
     path("password/change/",ChangePasswordView.as_view(),name="change-password"),
-    path("password/reset/",RequestCodeView.as_view(),name="request-password-reset"),
+    path("password/reset/",RequestPasswordResetView.as_view(),name="request-password-reset"),
     path("password/reset/confirm/",ResetPasswordView.as_view(),name="confirm-password-reset"),
     path("users/<int:user_id>/",UserCardView.as_view(),name="user-card"),
 ]
