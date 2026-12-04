@@ -37,6 +37,13 @@ class Like(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class Repost(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='reposts')
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reposts')
+    text = models.CharField(max_length=280, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
     author = models.ForeignKey(User, on_delete=models.CASCADE)
