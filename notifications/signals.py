@@ -1,6 +1,6 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from posts.models import Like, Comment
+from content.models import Like, Comment
 from .models import Notification
 
 
