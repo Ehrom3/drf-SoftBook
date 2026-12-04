@@ -9,7 +9,7 @@ def create_like_notification(sender, instance, created, **kwargs):
     if not created:
         return
     user = instance.post.author
-    sender = instance.user
+    sender = instance.author
     if user != sender:
         Notification.objects.create(
             user=user,sender=sender,notification_type=Notification.NotificationType.LIKE,
@@ -27,6 +27,6 @@ def create_comment_notification(sender, instance, created, **kwargs):
     if user != sender:
         Notification.objects.create(
             user=user,sender=sender,notification_type=Notification.NotificationType.COMMENT,
-            text=f'{sender.username} оставил комментарий: "{instance.text}"',
+            text=f'{sender.username} оставил комментарий: "{instance.text}"'[:255],
             post_id=instance.post.id
         )

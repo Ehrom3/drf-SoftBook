@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.generics import ListAPIView, ListCreateAPIView
@@ -30,6 +31,7 @@ class UserSearchView(ListAPIView):
 
 
 class FriendRequestCreateView(APIView):
+    @extend_schema(request=FriendRequestCreateSerializer, responses={201: FriendRequestSerializer})
     def post(self, request):
         serializer = FriendRequestCreateSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
@@ -56,6 +58,7 @@ class IncomingRequestListView(ListAPIView):
 
 
 class FriendRequestAcceptView(APIView):
+    @extend_schema(request=None, responses={200: FriendRequestSerializer})
     def post(self, request, pk):
         updated = Friendship.objects.filter(id=pk, receiver=request.user, status=Friendship.Status.PENDING).update(status=Friendship.Status.ACCEPTED)
         if not updated:
@@ -64,6 +67,7 @@ class FriendRequestAcceptView(APIView):
 
 
 class FriendRequestRejectView(APIView):
+    @extend_schema(request=None, responses={204: None})
     def post(self, request, pk):
         deleted, _ = Friendship.objects.filter(
             id=pk, receiver=request.user, status=Friendship.Status.PENDING
@@ -81,6 +85,7 @@ class FriendListView(ListAPIView):
 
 
 class FriendDeleteView(APIView):
+    @extend_schema(responses={204: None})
     def delete(self, request, user_id):
         deleted, _ = Friendship.objects.filter(Q(sender=request.user, receiver_id=user_id) | Q(sender_id=user_id, receiver=request.user), status=Friendship.Status.ACCEPTED,).delete()
         if not deleted:

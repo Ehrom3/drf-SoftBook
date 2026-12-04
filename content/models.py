@@ -1,13 +1,13 @@
+from django.conf import settings
 from django.db import models
-from django.contrib.auth.models import User
 
 
 class Post(models.Model):
-    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     description = models.TextField()
     file = models.FileField(upload_to='uploads/')
     visibility = models.CharField(
-        max_length=10,
+        max_length=12,
         choices=[('public', 'Public'), ('only_friends', 'Only Friends')],
         default='public',
     )
@@ -19,11 +19,11 @@ class Post(models.Model):
 
 
 class Stories(models.Model):
-    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     views = models.IntegerField(default=0)
     file = models.FileField(upload_to='uploads/')
     visibility = models.CharField(
-        max_length=10,
+        max_length=12,
         choices=[('public', 'Public'), ('only_friends', 'Only Friends')],
         default='public',
     )
@@ -33,20 +33,20 @@ class Stories(models.Model):
 
 class Like(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
 
 class Repost(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='reposts')
-    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reposts')
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reposts')
     text = models.CharField(max_length=280, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

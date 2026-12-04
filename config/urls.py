@@ -1,15 +1,13 @@
 from django.contrib import admin
-<<<<<<< HEAD
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('api/', include('content.urls')),
-=======
-from django.urls import path, include
-
-urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
+    path("", include("accounts.urls")),
     path("api/notifications/", include("notifications.urls")),
->>>>>>> caidovaym
+    path("api/", include("content.urls")),
+    path("api/", include("friendship.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
 ]
