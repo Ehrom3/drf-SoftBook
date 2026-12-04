@@ -1,3 +1,4 @@
+﻿from rest_framework import serializers
 from rest_framework.serializers import ModelSerializer
 
 from .models import Comment, Like, Post, Stories
@@ -7,14 +8,14 @@ class PostSerializer(ModelSerializer):
     class Meta:
         model = Post
         fields = '__all__'
-        read_only_fields = ('author', 'created_at', 'updated_at')
+        read_only_fields = ('author', 'created_at', 'updated_at', 'views')
 
 
 class StoriesSerializer(ModelSerializer):
     class Meta:
         model = Stories
         fields = '__all__'
-        read_only_fields = ('author', 'created_at')
+        read_only_fields = ('author', 'created_at', 'views')
 
 
 class LikeSerializer(ModelSerializer):
