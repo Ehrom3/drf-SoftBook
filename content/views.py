@@ -1,13 +1,14 @@
 ﻿from django.db.models import F, Q
 from django.utils import timezone
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from .models import Comment, Like, Post, Stories
+from .models import Comment, Like, Post, Repost, Stories
 from .permissions import IsAuthorOrReadOnly, IsCommentAuthor, IsLikeAuthor
-from .serializers import CommentSerializer, LikeSerializer, PostSerializer, StoriesSerializer
+from .serializers import CommentSerializer, LikeSerializer, PostSerializer, RepostSerializer, StoriesSerializer
 
 
 def accessible_posts(user):
@@ -30,7 +31,6 @@ class PostViewSet(ModelViewSet):
         Post.objects.filter(pk=instance.pk).update(views=F('views') + 1)
         instance.refresh_from_db(fields=('views',))
         return Response(self.get_serializer(instance).data)
-
 
 class StoriesViewSet(ModelViewSet):
     serializer_class = StoriesSerializer
@@ -67,6 +67,31 @@ class LikeViewSet(ModelViewSet):
         if not accessible_posts(self.request.user).filter(pk=post.pk).exists():
             raise PermissionDenied('You do not have access to this post.')
         serializer.save(author=self.request.user)
+
+
+class RepostViewSet(ModelViewSet):
+    serializer_class = RepostSerializer
+    permission_classes = (IsAuthenticated, IsAuthorOrReadOnly)
+    queryset = Repost.objects.select_related('author', 'post', 'post__author')
+
+    def get_queryset(self):
+        return self.queryset.filter(post__in=accessible_posts(self.request.user))
+
+    def perform_create(self, serializer):
+        post = serializer.validated_data['post']
+        if not accessible_posts(self.request.user).filter(pk=post.pk).exists():
+            raise PermissionDenied('You do not have access to this post.')
+        if post.type != 'reels':
+            raise ValidationError({'post': 'Only reels can be reposted.'})
+        serializer.save(author=self.request.user)
+
+    def perform_update(self, serializer):
+        post = serializer.validated_data.get('post', serializer.instance.post)
+        if not accessible_posts(self.request.user).filter(pk=post.pk).exists():
+            raise PermissionDenied('You do not have access to this post.')
+        if post.type != 'reels':
+            raise ValidationError({'post': 'Only reels can be reposted.'})
+        serializer.save()
 
 
 class CommentViewSet(ModelViewSet):
