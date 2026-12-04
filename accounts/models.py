@@ -1,4 +1,4 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 
 
@@ -6,8 +6,8 @@ class CustomUser(AbstractUser):
     email=models.EmailField(unique=True)
     friends=models.ManyToManyField("self",blank=True)
 
-    objects=models.Manager()
-    
+    objects = UserManager()
+
     USERNAME_FIELD="username"
     REQUIRED_FIELDS=["email"]
 
@@ -38,4 +38,3 @@ class EmailCode(models.Model):
     attempts=models.PositiveSmallIntegerField(default=0)
     used_at=models.DateTimeField(null=True,blank=True)
     created_at=models.DateTimeField(auto_now_add=True)
-    
