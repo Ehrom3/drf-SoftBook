@@ -113,7 +113,6 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 class RequestCodeView(generics.CreateAPIView):
     serializer_class=EmailSerializer
     permission_classes=[AllowAny]
-    purpose="reset"
 
     def create(self,request,*args,**kwargs):
         serializer=self.get_serializer(data=request.data)

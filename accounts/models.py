@@ -6,6 +6,8 @@ class CustomUser(AbstractUser):
     email=models.EmailField(unique=True)
     friends=models.ManyToManyField("self",blank=True)
 
+    objects=models.Manager()
+    
     USERNAME_FIELD="username"
     REQUIRED_FIELDS=["email"]
 
