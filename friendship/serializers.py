@@ -1,0 +1,66 @@
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+from .models import Friendship, Message
+
+User = get_user_model()
+
+
+class UserCardSerializer(serializers.ModelSerializer):
+    avatar = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'first_name', 'last_name', 'avatar']
+
+    def get_avatar(self, obj):
+        profile = getattr(obj, 'profile', None)
+        avatar = getattr(profile, 'avatar', None) or getattr(obj, 'avatar', None)
+        return avatar.url if avatar else None
+
+
+class FriendRequestCreateSerializer(serializers.Serializer):
+    receiver_id = serializers.IntegerField()
+
+    def validate_receiver_id(self, value):
+        if value == self.context['request'].user.id:
+            raise serializers.ValidationError('Нельзя отправить заявку самому себе')
+        if not User.objects.filter(id=value, is_active=True).exists():
+            raise serializers.ValidationError('Пользователь не найден')
+        return value
+
+
+class FriendRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Friendship
+        fields = ['id', 'sender', 'receiver', 'status', 'created_at']
+
+
+class IncomingRequestSerializer(serializers.ModelSerializer):
+    sender = UserCardSerializer()
+
+    class Meta:
+        model = Friendship
+        fields = ['id', 'sender', 'status', 'created_at']
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Message
+        fields = ['id', 'sender', 'receiver', 'text', 'created_at']
+        read_only_fields = ['sender', 'receiver']
+
+    def validate_text(self, value):
+        if not value.strip():
+            raise serializers.ValidationError('Сообщение не может быть пустым')
+        return value
+
+
+class DialogSerializer(serializers.Serializer):
+    user = serializers.SerializerMethodField()
+    last_message = serializers.SerializerMethodField()
+
+    def get_user(self, obj):
+        return UserCardSerializer(obj).data
+
+    def get_last_message(self, obj):
+        return MessageSerializer(Message.objects.get(id=obj.last_message_id)).data
