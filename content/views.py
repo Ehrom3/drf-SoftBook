@@ -41,7 +41,7 @@ class LikeViewSet(ModelViewSet):
 class CommentViewSet(ModelViewSet):
     serializer_class = CommentSerializer
     permission_classes = (IsAuthenticated, IsCommentAuthor)
-    queryset = Comment.objects.select_related('author', 'post')
+    queryset = Comment.objects.select_related('author', 'post') 
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
