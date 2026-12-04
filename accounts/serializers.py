@@ -49,3 +49,58 @@ class LoginSerializer(serializers.Serializer):
     
 class LogoutSerializer(serializers.Serializer):
     refresh=serializers.CharField()
+    
+class ProfileSerializer(serializers.ModelSerializer):
+    id=serializers.IntegerField(source="user.id",read_only=True)
+    username=serializers.CharField(source="user.username",read_only=True)
+    email=serializers.EmailField(source="user.email",read_only=True)
+    first_name=serializers.CharField(source="user.first_name",max_length=150,required=False,allow_blank=True)
+    last_name=serializers.CharField(source="user.last_name",max_length=150,required=False,allow_blank=True)
+
+    class Meta:
+        model=Profile
+        fields=["id","username","email","first_name","last_name","avatar","birth_date"]
+
+    def update(self,instance,validated_data):
+        user_data=validated_data.pop("user",{})
+
+        if user_data:
+            user=instance.user
+            user.first_name=user_data.get("first_name",user.first_name)
+            user.last_name=user_data.get("last_name",user.last_name)
+            user.save(update_fields=list(user_data))
+
+        return super().update(instance,validated_data)
+    
+
+class EmailSerializer(serializers.Serializer):
+    email=serializers.EmailField()
+
+
+class NewPasswordSerializer(serializers.Serializer):
+    new_password=serializers.CharField(write_only=True,trim_whitespace=False)
+    new_password2=serializers.CharField(write_only=True,trim_whitespace=False)
+
+    def validate(self,attrs):
+        if attrs["new_password"]!=attrs["new_password2"]:
+            raise serializers.ValidationError({"new_password2":"Пароли не совпадают."})
+        return attrs
+
+
+class ChangePasswordSerializer(NewPasswordSerializer):
+    old_password=serializers.CharField(write_only=True,trim_whitespace=False)
+
+
+class ResetPasswordSerializer(NewPasswordSerializer):
+    email=serializers.EmailField()
+    otp_code=serializers.CharField(min_length=6,max_length=6)
+
+
+class UserCardSerializer(serializers.ModelSerializer):
+    username=serializers.CharField(source="user.username",read_only=True)
+    first_name=serializers.CharField(source="user.first_name",read_only=True)
+    last_name=serializers.CharField(source="user.last_name",read_only=True)
+
+    class Meta:
+        model=Profile
+        fields=["username","first_name","last_name","avatar","is_channel"]
