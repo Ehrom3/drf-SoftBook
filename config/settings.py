@@ -51,16 +51,29 @@ INSTALLED_APPS = [
     'content',
     'notifications',
     'friendship',
+    'frontend',
 ]
+
+# Redis is used by default. Put USE_REDIS=false into .env to work without Redis
+# locally: the cache lives in memory and Celery tasks run right away.
+USE_REDIS=os.getenv("USE_REDIS","true").lower() in {"1","true","yes"}
 
 CELERY_BROKER_URL="redis://127.0.0.1:6379/0"
 
-CACHES={
-    "default":{
-        "BACKEND":"django.core.cache.backends.redis.RedisCache",
-        "LOCATION":"redis://127.0.0.1:6379/1",
-    },
-}
+if USE_REDIS:
+    CACHES={
+        "default":{
+            "BACKEND":"django.core.cache.backends.redis.RedisCache",
+            "LOCATION":"redis://127.0.0.1:6379/1",
+        },
+    }
+else:
+    CACHES={
+        "default":{
+            "BACKEND":"django.core.cache.backends.locmem.LocMemCache",
+        },
+    }
+    CELERY_TASK_ALWAYS_EAGER=True
 
 REST_FRAMEWORK={
     "DEFAULT_AUTHENTICATION_CLASSES":[
