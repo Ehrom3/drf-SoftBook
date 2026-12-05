@@ -564,11 +564,20 @@ function openStoryViewer(groups, startGroup, onChange) {
       video.addEventListener('error', () => { timer = setTimeout(() => advance(1), 3000); });
       stage.replaceChildren(video);
     } else {
+      const status = h('p', { role: 'status', style: 'color: #fff; text-align: center' }, 'Загрузка фото…');
       const image = h('img', { class: 'story-media', src: story.file, alt: '' });
-      image.addEventListener('load', record);
-      stage.replaceChildren(image);
-      startBar(5);
-      timer = setTimeout(() => advance(1), 5000);
+      stage.replaceChildren(status);
+      image.decode().then(() => {
+        if (!status.isConnected) return;
+        status.replaceWith(image);
+        record();
+        startBar(5);
+        timer = setTimeout(() => advance(1), 5000);
+      }, () => {
+        if (!status.isConnected) return;
+        status.textContent = 'Не удалось загрузить фото';
+        timer = setTimeout(() => advance(1), 3000);
+      });
     }
   }
 
