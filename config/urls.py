@@ -4,10 +4,12 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from accounts.avatars import profile_avatar
 from content.media import content_media
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("media/profile-avatar/<str:token>", profile_avatar, name="profile-avatar"),
     path("media/content/<str:token>/<str:filename>", content_media, name="content-media"),
     path("", include("accounts.urls")),
     path("api/notifications/", include("notifications.urls")),

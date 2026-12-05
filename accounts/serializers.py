@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .avatars import avatar_url
 from .models import CustomUser, Profile
 
 
@@ -50,7 +51,13 @@ class LoginSerializer(serializers.Serializer):
 class LogoutSerializer(serializers.Serializer):
     refresh=serializers.CharField()
     
+class AvatarImageField(serializers.ImageField):
+    def to_representation(self, value):
+        return avatar_url(value, self.context.get("request"))
+
+
 class ProfileSerializer(serializers.ModelSerializer):
+    avatar = AvatarImageField(required=False)
     id=serializers.IntegerField(source="user.id",read_only=True)
     username=serializers.CharField(source="user.username",read_only=True)
     email=serializers.EmailField(source="user.email",read_only=True)
@@ -97,6 +104,7 @@ class ResetPasswordSerializer(NewPasswordSerializer):
 
 
 class UserCardSerializer(serializers.ModelSerializer):
+    avatar = AvatarImageField(read_only=True)
     username=serializers.CharField(source="user.username",read_only=True)
     first_name=serializers.CharField(source="user.first_name",read_only=True)
     last_name=serializers.CharField(source="user.last_name",read_only=True)

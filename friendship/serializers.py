@@ -1,6 +1,9 @@
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
+
+from accounts.avatars import avatar_url
+
 from .models import Friendship, Message
 
 User = get_user_model()
@@ -16,8 +19,7 @@ class UserCardSerializer(serializers.ModelSerializer):
 
     def get_avatar(self, obj) -> str | None:
         profile = getattr(obj, 'profile', None)
-        avatar = getattr(profile, 'avatar', None) or getattr(obj, 'avatar', None)
-        return avatar.url if avatar else None
+        return avatar_url(getattr(profile, "avatar", None), self.context.get("request"))
 
 
 class FriendRequestCreateSerializer(serializers.Serializer):
@@ -63,7 +65,7 @@ class DialogSerializer(serializers.Serializer):
 
     @extend_schema_field(UserCardSerializer)
     def get_user(self, obj):
-        return UserCardSerializer(obj).data
+        return UserCardSerializer(obj, context=self.context).data
 
     @extend_schema_field(MessageSerializer)
     def get_last_message(self, obj):
