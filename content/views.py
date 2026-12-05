@@ -1,18 +1,27 @@
-﻿from django.db.models import F, Q
+﻿from django.db import transaction
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from .models import Comment, Like, Post, Repost, Stories
+from .models import Comment, Like, Post, PostView, Repost, Stories, StoryView
 from .permissions import IsAuthorOrReadOnly, IsCommentAuthor, IsLikeAuthor
 from .serializers import CommentSerializer, LikeSerializer, PostSerializer, RepostSerializer, StoriesSerializer
 
 
 def accessible_posts(user):
     return Post.objects.filter(Q(visibility='public') | Q(author=user))
+
+
+@transaction.atomic
+def record_view(instance, view_model, viewer, **target):
+    _, created = view_model.objects.get_or_create(viewer=viewer, **target)
+    if created:
+        type(instance).objects.filter(pk=instance.pk).update(views=F('views') + 1)
+    instance.refresh_from_db(fields=('views',))
 
 
 class PostViewSet(ModelViewSet):
@@ -28,9 +37,16 @@ class PostViewSet(ModelViewSet):
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        Post.objects.filter(pk=instance.pk).update(views=F('views') + 1)
-        instance.refresh_from_db(fields=('views',))
+        if request.method == 'GET' and instance.type == 'post':
+            record_view(instance, PostView, request.user, post=instance)
         return Response(self.get_serializer(instance).data)
+
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[IsAuthenticated])
+    def record_playback(self, request, pk=None):
+        instance = self.get_object()
+        record_view(instance, PostView, request.user, post=instance)
+        return Response({'views': instance.views})
+
 
 class StoriesViewSet(ModelViewSet):
     serializer_class = StoriesSerializer
@@ -46,11 +62,13 @@ class StoriesViewSet(ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
 
-    def retrieve(self, request, *args, **kwargs):
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[IsAuthenticated])
+    def record_playback(self, request, pk=None):
         instance = self.get_object()
-        Stories.objects.filter(pk=instance.pk, expires_at__gt=timezone.now()).update(views=F('views') + 1)
-        instance.refresh_from_db(fields=('views',))
-        return Response(self.get_serializer(instance).data)
+        if instance.expires_at <= timezone.now():
+            raise NotFound()
+        record_view(instance, StoryView, request.user, story=instance)
+        return Response({'views': instance.views})
 
 
 class LikeViewSet(ModelViewSet):

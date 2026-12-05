@@ -192,6 +192,18 @@ export function commentsPanel(post, ctx, onCount) {
   return h('div', { class: 'comments-panel' }, list, form);
 }
 
+function viewRecorder(url, item, counter) {
+  let sent = false;
+  return () => {
+    if (sent) return;
+    sent = true;
+    api(url, { method: 'POST' }).then(({ views }) => {
+      item.views = views;
+      counter.textContent = views;
+    }).catch(() => { sent = false; });
+  };
+}
+
 /* ---------- post card ---------- */
 
 function metaLine(post) {
@@ -220,16 +232,22 @@ export function postCard(post, ctx, { expanded = false, repost = null, onRemoved
   setCount(bucket(ctx.comments, post.id).length);
   const commentButton = h('button', { class: 'act act-comment', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Комментарии' }, icon('comment'), commentCount);
 
+  const viewCount = h('span', { class: 'act-count' }, post.views);
+  const shown = post.file ? media(post.file) : null;
+  if (post.type === 'reels' && shown && (isVideo(post.file) || expanded)) {
+    shown.addEventListener(isVideo(post.file) ? 'playing' : 'load',
+      viewRecorder(`/api/posts/${post.id}/view/`, post, viewCount));
+  }
   const card = h('article', { class: `card post ${repost ? 'is-repost' : ''}`.trim() },
     repost ? repostHead(repost) : null,
     h('header', { class: 'post-head' }, userLink(post.author, { size: 'md', sub: metaLine(post) }), remove),
     post.description ? h('p', { class: 'post-text' }, post.description) : null,
-    post.file ? h('div', { class: 'post-media' }, media(post.file)) : null,
+    shown ? h('div', { class: 'post-media' }, shown) : null,
     h('div', { class: 'post-actions' },
       likeButton(post, ctx, 'act act-like'),
       commentButton,
       post.type === 'reels' ? repostButton(post, ctx, 'act act-repost') : null,
-      h('span', { class: 'act act-static', title: 'Просмотры' }, icon('eye'), h('span', { class: 'act-count' }, post.views))));
+      h('span', { class: 'act act-static', title: 'Просмотры' }, icon('eye'), viewCount)));
 
   let panel = null;
   const openPanel = (focus) => {
@@ -537,18 +555,18 @@ function openStoryViewer(groups, startGroup, onChange) {
       footer.append(views, remove);
     }
 
-    api(`/api/stories/${story.id}/`).then((fresh) => {
-      views.lastChild.textContent = fresh.views;
-    }).catch(() => {});
-
+    const record = viewRecorder(`/api/stories/${story.id}/view/`, story, views.lastChild);
     if (isVideo(story.file)) {
       const video = h('video', { class: 'story-media', src: story.file, autoplay: true, playsInline: true });
+      video.addEventListener('playing', record);
       video.addEventListener('loadedmetadata', () => startBar(Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 8));
       video.addEventListener('ended', () => advance(1));
       video.addEventListener('error', () => { timer = setTimeout(() => advance(1), 3000); });
       stage.replaceChildren(video);
     } else {
-      stage.replaceChildren(h('img', { class: 'story-media', src: story.file, alt: '' }));
+      const image = h('img', { class: 'story-media', src: story.file, alt: '' });
+      image.addEventListener('load', record);
+      stage.replaceChildren(image);
       startBar(5);
       timer = setTimeout(() => advance(1), 5000);
     }
@@ -643,12 +661,17 @@ export async function viewFeed({ root, alive }) {
   root.replaceChildren(greeting(), storiesHost, create, list);
 }
 
-function reelCard(post, ctx) {
+function reelCard(post, ctx, imageVisibility) {
   const video = isVideo(post.file);
   const shown = video
     ? h('video', { class: 'reel-media', src: post.file, loop: true, muted: true, playsInline: true, preload: 'metadata' })
     : h('img', { class: 'reel-media', src: post.file, alt: '' });
-  if (video) shown.setAttribute('muted', '');
+  const viewCount = h('span', { class: 'act-count' }, post.views);
+  const record = viewRecorder(`/api/posts/${post.id}/view/`, post, viewCount);
+  if (video) {
+    shown.setAttribute('muted', '');
+    shown.addEventListener('playing', record);
+  }
 
   let sound = null;
   if (video) {
@@ -673,7 +696,7 @@ function reelCard(post, ctx) {
     });
   });
 
-  return h('article', { class: 'reel', dataset: { id: post.id } },
+  const card = h('article', { class: 'reel', dataset: { id: post.id } },
     h('div', { class: 'reel-stage' },
       shown,
       sound,
@@ -684,7 +707,19 @@ function reelCard(post, ctx) {
       likeButton(post, ctx, 'reel-act'),
       comments,
       repostButton(post, ctx, 'reel-act'),
-      h('span', { class: 'reel-act act-static', title: 'Просмотры' }, icon('eye'), h('span', { class: 'act-count' }, post.views))));
+      h('span', { class: 'reel-act act-static', title: 'Просмотры' }, icon('eye'), viewCount)));
+  if (!video) {
+    let visible = false;
+    const recordIfShown = () => {
+      if (visible && shown.naturalWidth) record();
+    };
+    shown.addEventListener('load', recordIfShown);
+    imageVisibility.set(card, (isVisible) => {
+      visible = isVisible;
+      recordIfShown();
+    });
+  }
+  return card;
 }
 
 export async function viewReels({ root, alive }) {
@@ -692,11 +727,13 @@ export async function viewReels({ root, alive }) {
   const ctx = await loadContent();
   if (!alive()) return undefined;
 
+  const imageVisibility = new WeakMap();
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const video = entry.target.querySelector('video');
-      if (!video) continue;
-      if (entry.isIntersecting) video.play().catch(() => {});
+      const visible = entry.isIntersecting && entry.intersectionRatio >= 0.6;
+      if (!video) imageVisibility.get(entry.target)?.(visible);
+      else if (visible) video.play().catch(() => {});
       else video.pause();
     }
   }, { threshold: 0.6 });
@@ -715,7 +752,7 @@ export async function viewReels({ root, alive }) {
       return;
     }
     list.replaceChildren(...reels.map((post) => {
-      const card = reelCard(post, ctx);
+      const card = reelCard(post, ctx, imageVisibility);
       observer.observe(card);
       return card;
     }));
