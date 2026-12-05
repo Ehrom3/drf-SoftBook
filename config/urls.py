@@ -4,8 +4,11 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from content.media import content_media
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("media/content/<str:token>/<str:filename>", content_media, name="content-media"),
     path("", include("accounts.urls")),
     path("api/notifications/", include("notifications.urls")),
     path("api/", include("content.urls")),
